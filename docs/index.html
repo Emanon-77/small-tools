@@ -27,7 +27,7 @@
   <div class="icon">🗓️</div>
   <h1>课表 App（安卓版）</h1>
   <p>原生 Kotlin 课表应用：自动定位教学周、今日课程、本周课表、单双周与换教室。</p>
-  <a class="btn" href="https://nightly.link/Emanon-77/small-tools/workflows/build-apk/main/timetable-debug-apk.zip">⬇️ 下载最新版 APK</a>
+  <a class="btn" id="dl" href="https://github.com/Emanon-77/small-tools/actions">⬇️ 下载最新版 APK</a>
   <p class="alt">下载的是 zip 压缩包，解压得到 APK 后安装。<br>
   如果直链打不开，可到 <a href="https://github.com/Emanon-77/small-tools/actions">GitHub Actions</a> 最新运行记录底部下载。</p>
   <div class="steps">
@@ -39,5 +39,15 @@
   </div>
   <p class="alt" style="margin-top:20px">源码与说明：<a href="https://github.com/Emanon-77/small-tools">github.com/Emanon-77/small-tools</a></p>
 </div>
+<script>
+fetch("https://api.github.com/repos/Emanon-77/small-tools/actions/artifacts?per_page=10")
+  .then(r => r.json())
+  .then(d => {
+    const a = (d.artifacts || []).find(x => x.name === "timetable-debug-apk" && !x.expired);
+    if (a) document.getElementById("dl").href =
+      "https://nightly.link/Emanon-77/small-tools/actions/artifacts/" + a.id + ".zip";
+  })
+  .catch(() => {});
+</script>
 </body>
 </html>
