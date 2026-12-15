@@ -27,12 +27,12 @@
   <div class="icon">🗓️</div>
   <h1>课表 App（安卓版）</h1>
   <p>原生 Kotlin 课表应用：自动定位教学周、今日课程、本周课表、单双周与换教室。</p>
-  <a class="btn" id="dl" href="https://github.com/Emanon-77/small-tools/actions">⬇️ 下载最新版 APK</a>
-  <p class="alt">下载的是 zip 压缩包，解压得到 APK 后安装。<br>
-  如果直链打不开，可到 <a href="https://github.com/Emanon-77/small-tools/actions">GitHub Actions</a> 最新运行记录底部下载。</p>
+  <p id="status"><b>正在自动下载最新版…</b></p>
+  <a class="btn" id="dl" href="https://github.com/Emanon-77/small-tools/actions">没有自动下载？点这里</a>
+  <p class="alt">下载的是 zip 压缩包，解压得到 APK 后安装。</p>
   <div class="steps">
     <b>安装步骤</b><br>
-    1. 点上方按钮下载 zip<br>
+    1. 等待自动下载 zip<br>
     2. 解压出 app-debug.apk<br>
     3. 点开安装（提示未知来源时允许安装）<br>
     4. 打开「课表」即可查看
@@ -44,10 +44,15 @@ fetch("https://api.github.com/repos/Emanon-77/small-tools/actions/artifacts?per_
   .then(r => r.json())
   .then(d => {
     const a = (d.artifacts || []).find(x => x.name === "timetable-debug-apk" && !x.expired);
-    if (a) document.getElementById("dl").href =
-      "https://nightly.link/Emanon-77/small-tools/actions/artifacts/" + a.id + ".zip";
+    if (!a) throw new Error("no artifact");
+    const url = "https://nightly.link/Emanon-77/small-tools/actions/artifacts/" + a.id + ".zip";
+    document.getElementById("dl").href = url;
+    document.getElementById("status").innerHTML = "<b>下载已开始，请查看浏览器下载列表。</b>";
+    window.location.replace(url);
   })
-  .catch(() => {});
+  .catch(() => {
+    document.getElementById("status").innerHTML = "<b>自动下载失败，请点下面按钮。</b>";
+  });
 </script>
 </body>
 </html>
