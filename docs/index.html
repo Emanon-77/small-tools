@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>课表 App 下载 · small-tools</title>
+<style>
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+         margin: 0; padding: 40px 20px; background: #f5f7fa; color: #1a1a1a;
+         display: flex; justify-content: center; }
+  .card { max-width: 480px; width: 100%; background: #fff; border-radius: 16px;
+          padding: 32px 28px; box-shadow: 0 4px 24px rgba(0,0,0,.08); text-align: center; }
+  .icon { font-size: 56px; }
+  h1 { font-size: 24px; margin: 12px 0 8px; }
+  p { color: #555; line-height: 1.7; font-size: 15px; }
+  .btn { display: block; margin: 24px 0 12px; padding: 16px; border-radius: 12px;
+         background: #1565c0; color: #fff; font-size: 18px; font-weight: 600;
+         text-decoration: none; }
+  .btn:active { background: #0d47a1; }
+  .alt { font-size: 14px; }
+  .alt a { color: #1565c0; }
+  .steps { text-align: left; font-size: 14px; color: #444; line-height: 1.9; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="icon">🗓️</div>
+  <h1>课表 App（安卓版）</h1>
+  <p>原生 Kotlin 课表应用：自动定位教学周、今日课程、本周课表、单双周与换教室。</p>
+  <a class="btn" href="https://nightly.link/Emanon-77/small-tools/workflows/build-apk/main/timetable-debug-apk.zip">⬇️ 下载最新版 APK</a>
+  <p class="alt">下载的是 zip 压缩包，解压得到 APK 后安装。<br>
+  如果直链打不开，可到 <a href="https://github.com/Emanon-77/small-tools/actions">GitHub Actions</a> 最新运行记录底部下载。</p>
+  <div class="steps">
+    <b>安装步骤</b><br>
+    1. 点上方按钮下载 zip<br>
+    2. 解压出 app-debug.apk<br>
+    3. 点开安装（提示未知来源时允许安装）<br>
+    4. 打开「课表」即可查看
+  </div>
+  <p class="alt" style="margin-top:20px">源码与说明：<a href="https://github.com/Emanon-77/small-tools">github.com/Emanon-77/small-tools</a></p>
+</div>
+</body>
+</html>
