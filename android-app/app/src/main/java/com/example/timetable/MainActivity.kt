@@ -41,7 +41,7 @@ class MainActivity : Activity() {
         }
         nav.addView(Button(this).apply {
             text = "‹ 上一周"
-            setOnClickListener { shownWeek--; render() }
+            setOnClickListener { if (shownWeek > 1) shownWeek--; render() }
         })
         nav.addView(Button(this).apply {
             text = "回到本周"
@@ -49,7 +49,7 @@ class MainActivity : Activity() {
         })
         nav.addView(Button(this).apply {
             text = "下一周 ›"
-            setOnClickListener { shownWeek++; render() }
+            setOnClickListener { if (shownWeek < 20) shownWeek++; render() }
         })
         root.addView(nav)
 
@@ -111,13 +111,16 @@ class MainActivity : Activity() {
     private fun render() {
         val today = LocalDate.now()
         val todayWeekday = today.dayOfWeek.value // 1=周一 ... 7=周日
-        titleView.text = "第 $shownWeek 周课表"
+        val monday = TimetableData.WEEK1_MONDAY.plusWeeks((shownWeek - 1).toLong())
+        val sunday = monday.plusDays(6)
+        titleView.text = "第 $shownWeek 周课表\n${monday.monthValue}月${monday.dayOfMonth}日 - ${sunday.monthValue}月${sunday.dayOfMonth}日"
         contentView.removeAllViews()
 
         if (shownWeek == currentWeek()) {
             addSection("今天（${WEEKDAY_NAMES[todayWeekday - 1]}）", classesOn(shownWeek, todayWeekday), highlight = true)
         }
         for (weekday in 1..7) {
+            if (shownWeek == currentWeek() && weekday == todayWeekday) continue
             addSection(WEEKDAY_NAMES[weekday - 1], classesOn(shownWeek, weekday), highlight = false)
         }
     }

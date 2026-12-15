@@ -3,6 +3,7 @@
 
     <application
         android:label="课表"
+        android:icon="@drawable/ic_launcher"
         android:theme="@style/Theme.Timetable"
         android:supportsRtl="true">
         <activity
