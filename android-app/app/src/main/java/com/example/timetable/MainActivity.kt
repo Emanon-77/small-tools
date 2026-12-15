@@ -7,6 +7,10 @@ import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.Spinner
 import android.widget.Toast
+import android.widget.CheckBox
+import android.content.Intent
+import android.net.Uri
+import org.json.JSONObject
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
@@ -68,6 +72,16 @@ class MainActivity : Activity() {
             setOnClickListener { showDeleteDialog() }
         })
         root.addView(actions)
+        val actions2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        actions2.addView(Button(this).apply {
+            text = "自动导课"
+            setOnClickListener { showImportDialog() }
+        })
+        actions2.addView(Button(this).apply {
+            text = "设置周数/时间"
+            setOnClickListener { showSettingsDialog() }
+        })
+        root.addView(actions2)
 
         contentView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -80,8 +94,25 @@ class MainActivity : Activity() {
 
     private fun currentWeek(): Int = teachingWeek(LocalDate.now())
 
+    private fun week1Monday(): LocalDate {
+        val raw = getSharedPreferences("settings", Context.MODE_PRIVATE).getString("week1_monday", null)
+        return try { if (raw.isNullOrEmpty()) TimetableData.WEEK1_MONDAY else LocalDate.parse(raw) }
+        catch (e: Exception) { TimetableData.WEEK1_MONDAY }
+    }
+
+    private fun periodTimes(): Map<String, String> {
+        val raw = getSharedPreferences("settings", Context.MODE_PRIVATE).getString("period_times", null)
+        if (raw.isNullOrEmpty()) return TimetableData.PERIOD_TIMES
+        val map = mutableMapOf<String, String>()
+        for (line in raw.split("\n")) {
+            val parts = line.split("=", limit = 2)
+            if (parts.size == 2) map[parts[0].trim()] = parts[1].trim()
+        }
+        return if (map.isEmpty()) TimetableData.PERIOD_TIMES else map
+    }
+
     private fun teachingWeek(day: LocalDate): Int {
-        val days = ChronoUnit.DAYS.between(TimetableData.WEEK1_MONDAY, day)
+        val days = ChronoUnit.DAYS.between(week1Monday(), day)
         return (Math.floorDiv(days, 7L) + 1).toInt()
     }
 
@@ -104,7 +135,9 @@ class MainActivity : Activity() {
 
     private fun classesOn(week: Int, weekday: Int): List<Entry> {
         val result = mutableListOf<Entry>()
-        for (course in TimetableData.COURSES + loadUserCourses()) {
+        val hideExamples = getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("hide_examples", false)
+        val allCourses = (if (hideExamples) emptyList() else TimetableData.COURSES) + loadUserCourses()
+        for (course in allCourses) {
             if (course.weekday != weekday) continue
             for (session in course.sessions) {
                 if (sessionMatches(session, week)) {
@@ -112,7 +145,7 @@ class MainActivity : Activity() {
                     result.add(
                         Entry(
                             periods = key,
-                            time = TimetableData.PERIOD_TIMES[key] ?: "",
+                            time = periodTimes()[key] ?: "",
                             name = course.name,
                             room = session.room,
                             teacher = course.teacher
@@ -127,7 +160,7 @@ class MainActivity : Activity() {
     private fun render() {
         val today = LocalDate.now()
         val todayWeekday = today.dayOfWeek.value // 1=周一 ... 7=周日
-        val monday = TimetableData.WEEK1_MONDAY.plusWeeks((shownWeek - 1).toLong())
+        val monday = week1Monday().plusWeeks((shownWeek - 1).toLong())
         val sunday = monday.plusDays(6)
         titleView.text = "第 $shownWeek 周课表\n${monday.monthValue}月${monday.dayOfMonth}日 - ${sunday.monthValue}月${sunday.dayOfMonth}日"
         contentView.removeAllViews()
@@ -288,6 +321,161 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("取消", null)
             .show()
+    }
+
+
+    private fun showSettingsDialog() {
+        val prefs = getSharedPreferences("settings", Context.MODE_PRIVATE)
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(10))
+        }
+        val currentWeekInput = EditText(this).apply {
+            hint = "本周是第几周，如 15"
+            setText(currentWeek().toString())
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        }
+        val week1Input = EditText(this).apply {
+            hint = "第1周周一日期，如 2026-09-07"
+            setText(week1Monday().toString())
+        }
+        layout.addView(TextView(this).apply { text = "确认本周对应课表周数" })
+        layout.addView(currentWeekInput)
+        layout.addView(TextView(this).apply { text = "或直接修改第1周周一日期（填了本周周数会按它校准）" })
+        layout.addView(week1Input)
+        layout.addView(TextView(this).apply { text = "修改节次时间" })
+        val timeInputs = mutableMapOf<String, EditText>()
+        for ((key, value) in periodTimes().toSortedMap(compareBy { it.substringBefore("-").toIntOrNull() ?: 99 })) {
+            val input = EditText(this).apply { hint = "第${key}节，如 08:40-10:05"; setText(value) }
+            timeInputs[key] = input
+            layout.addView(TextView(this).apply { text = "第${key}节" })
+            layout.addView(input)
+        }
+        val hideBox = CheckBox(this).apply {
+            text = "隐藏示例课程"
+            isChecked = prefs.getBoolean("hide_examples", false)
+        }
+        layout.addView(hideBox)
+        val scroll = ScrollView(this).apply { addView(layout) }
+        AlertDialog.Builder(this)
+            .setTitle("设置周数和时间")
+            .setView(scroll)
+            .setPositiveButton("保存") { _, _ ->
+                val editor = prefs.edit()
+                val cw = currentWeekInput.text.toString().toIntOrNull()
+                if (cw != null && cw in 1..30) {
+                    val today = LocalDate.now()
+                    val mondayThisWeek = today.minusDays((today.dayOfWeek.value - 1).toLong())
+                    val calibrated = mondayThisWeek.minusWeeks((cw - 1).toLong())
+                    editor.putString("week1_monday", calibrated.toString())
+                } else {
+                    try { editor.putString("week1_monday", LocalDate.parse(week1Input.text.toString().trim()).toString()) }
+                    catch (e: Exception) { Toast.makeText(this, "日期格式不对，如 2026-09-07", Toast.LENGTH_SHORT).show(); return@setPositiveButton }
+                }
+                editor.putString("period_times", timeInputs.entries.joinToString("\n") { "${it.key}=${it.value.text.toString().trim()}" })
+                editor.putBoolean("hide_examples", hideBox.isChecked)
+                editor.apply()
+                shownWeek = currentWeek().coerceIn(1, 20)
+                Toast.makeText(this, "已保存，本周是第${currentWeek()}周", Toast.LENGTH_SHORT).show()
+                render()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun showImportDialog() {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(10))
+        }
+        layout.addView(TextView(this).apply {
+            text = "把课表 JSON 粘贴进来，或选择课表文件，App 会自动导入全部课程，并同步第1周日期和节次时间。导入后会隐藏示例课程。格式同仓库 examples/timetable.example.json。"
+        })
+        val input = EditText(this).apply {
+            hint = "粘贴课表 JSON"
+            minLines = 6
+        }
+        layout.addView(input)
+        layout.addView(Button(this).apply {
+            text = "选择课表文件导入"
+            setOnClickListener {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+                startActivityForResult(intent, 1001)
+            }
+        })
+        AlertDialog.Builder(this)
+            .setTitle("自动导课")
+            .setView(ScrollView(this).apply { addView(layout) })
+            .setPositiveButton("导入粘贴内容") { _, _ -> importTimetableJson(input.text.toString()) }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 1001 && resultCode == RESULT_OK) {
+            val uri: Uri = data?.data ?: return
+            try {
+                val text = contentResolver.openInputStream(uri)?.bufferedReader()?.readText() ?: ""
+                importTimetableJson(text)
+            } catch (e: Exception) {
+                Toast.makeText(this, "读取文件失败：${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun importTimetableJson(text: String) {
+        try {
+            val root = JSONObject(text.trim())
+            val courses = root.getJSONArray("courses")
+            val lines = mutableListOf<String>()
+            for (i in 0 until courses.length()) {
+                val c = courses.getJSONObject(i)
+                val periods = c.getJSONArray("periods")
+                val sessions = c.getJSONArray("sessions")
+                for (j in 0 until sessions.length()) {
+                    val sess = sessions.getJSONObject(j)
+                    val weeksArr = sess.getJSONArray("weeks")
+                    var weeks = (0 until weeksArr.length()).map { weeksArr.getInt(it) }
+                    when (sess.optString("parity", "all")) {
+                        "odd" -> weeks = weeks.filter { it % 2 == 1 }
+                        "even" -> weeks = weeks.filter { it % 2 == 0 }
+                    }
+                    if (weeks.isEmpty()) continue
+                    lines.add(listOf(
+                        c.getString("name").replace("|", " "),
+                        c.getInt("weekday").toString(),
+                        periods.getInt(0).toString(),
+                        periods.getInt(1).toString(),
+                        sess.optString("room", "").replace("|", " ") + "@@" + c.optString("teacher", "").replace("|", " "),
+                        weeks.joinToString(",")
+                    ).joinToString("|"))
+                }
+            }
+            if (lines.isEmpty()) throw IllegalArgumentException("没有解析到课程")
+            getSharedPreferences("user_courses", Context.MODE_PRIVATE).edit()
+                .putString("courses", lines.joinToString("\n")).apply()
+            val editor = getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
+            val w1 = root.optString("week1_monday", "")
+            if (w1.isNotEmpty()) editor.putString("week1_monday", LocalDate.parse(w1).toString())
+            val times = root.optJSONObject("period_times")
+            if (times != null) {
+                val entries = mutableListOf<String>()
+                val keys = times.keys()
+                while (keys.hasNext()) { val k = keys.next(); entries.add("$k=${times.getString(k)}") }
+                if (entries.isNotEmpty()) editor.putString("period_times", entries.joinToString("\n"))
+            }
+            editor.putBoolean("hide_examples", true).apply()
+            shownWeek = currentWeek().coerceIn(1, 20)
+            Toast.makeText(this, "自动导课成功：${lines.size} 条课程安排", Toast.LENGTH_LONG).show()
+            render()
+        } catch (e: Exception) {
+            Toast.makeText(this, "导入失败，请检查 JSON 格式：${e.message}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
