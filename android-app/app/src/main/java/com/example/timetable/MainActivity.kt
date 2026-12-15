@@ -24,13 +24,14 @@ import java.time.temporal.ChronoUnit
 
 class MainActivity : Activity() {
 
-    private var shownWeek: Int = currentWeek()
+    private var shownWeek: Int = 1
 
     private lateinit var titleView: TextView
     private lateinit var contentView: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        shownWeek = currentWeek().coerceIn(1, 20)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
