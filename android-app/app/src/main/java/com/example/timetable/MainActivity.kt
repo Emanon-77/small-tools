@@ -96,13 +96,13 @@ class MainActivity : Activity() {
     private fun currentWeek(): Int = teachingWeek(LocalDate.now())
 
     private fun week1Monday(): LocalDate {
-        val raw = getSharedPreferences("settings", Context.MODE_PRIVATE).getString("week1_monday", null)
+        val raw = try { getSharedPreferences("settings", Context.MODE_PRIVATE).getString("week1_monday", null) } catch (e: Exception) { null }
         return try { if (raw.isNullOrEmpty()) TimetableData.WEEK1_MONDAY else LocalDate.parse(raw) }
         catch (e: Exception) { TimetableData.WEEK1_MONDAY }
     }
 
     private fun periodTimes(): Map<String, String> {
-        val raw = getSharedPreferences("settings", Context.MODE_PRIVATE).getString("period_times", null)
+        val raw = try { getSharedPreferences("settings", Context.MODE_PRIVATE).getString("period_times", null) } catch (e: Exception) { null }
         if (raw.isNullOrEmpty()) return TimetableData.PERIOD_TIMES
         val map = mutableMapOf<String, String>()
         for (line in raw.split("\n")) {
@@ -136,7 +136,7 @@ class MainActivity : Activity() {
 
     private fun classesOn(week: Int, weekday: Int): List<Entry> {
         val result = mutableListOf<Entry>()
-        val hideExamples = getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("hide_examples", false)
+        val hideExamples = try { getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("hide_examples", false) } catch (e: Exception) { false }
         val allCourses = (if (hideExamples) emptyList() else TimetableData.COURSES) + loadUserCourses()
         for (course in allCourses) {
             if (course.weekday != weekday) continue
@@ -159,6 +159,17 @@ class MainActivity : Activity() {
     }
 
     private fun render() {
+        try { renderInternal() } catch (e: Exception) {
+            contentView.removeAllViews()
+            contentView.addView(TextView(this).apply {
+                text = "出错了，请截图发给 Yozi：\n" + e.stackTraceToString()
+                textSize = 13f
+                setTextColor(Color.RED)
+            })
+        }
+    }
+
+    private fun renderInternal() {
         val today = LocalDate.now()
         val todayWeekday = today.dayOfWeek.value // 1=周一 ... 7=周日
         val monday = week1Monday().plusWeeks((shownWeek - 1).toLong())
@@ -208,8 +219,7 @@ class MainActivity : Activity() {
 
 
     private fun loadUserCourses(): List<TimetableData.Course> {
-        val prefs = getSharedPreferences("user_courses", Context.MODE_PRIVATE)
-        val raw = prefs.getString("courses", "") ?: ""
+        val raw = try { getSharedPreferences("user_courses", Context.MODE_PRIVATE).getString("courses", "") ?: "" } catch (e: Exception) { "" }
         if (raw.isEmpty()) return emptyList()
         return raw.split("\n").mapNotNull { line ->
             val f = line.split("|")
