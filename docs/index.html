@@ -3,16 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="0; url=https://nightly.link/Emanon-77/small-tools/workflows/build-apk.yml/main/timetable-debug-apk.zip">
-<title>正在下载课表 App…</title>
-<script>
-window.location.replace("https://nightly.link/Emanon-77/small-tools/workflows/build-apk.yml/main/timetable-debug-apk.zip");
-</script>
+<title>课表 App 下载 · small-tools</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+         margin: 0; min-height: 100vh; padding: 20px; background: #f5f7fa; color: #1a1a1a;
+         display: flex; align-items: center; justify-content: center; }
+  .card { max-width: 480px; width: 100%; background: #fff; border-radius: 16px;
+          padding: 36px 28px; box-shadow: 0 4px 24px rgba(0,0,0,.08); text-align: center; }
+  .icon { font-size: 56px; }
+  h1 { font-size: 24px; margin: 12px 0 8px; }
+  p { color: #555; line-height: 1.7; font-size: 15px; }
+  .btn { display: block; margin: 26px 0 14px; padding: 18px; border-radius: 12px;
+         background: #1565c0; color: #fff; font-size: 20px; font-weight: 700;
+         text-decoration: none; }
+  .btn:active { background: #0d47a1; }
+  .steps { text-align: left; font-size: 14px; color: #444; line-height: 1.9; margin-top: 18px; }
+  .alt { font-size: 14px; margin-top: 20px; }
+  .alt a { color: #1565c0; }
+</style>
 </head>
-<body style="font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;text-align:center;padding:48px 20px">
-<h1>正在下载课表 App…</h1>
-<p>如果没有自动开始，请点下面链接：</p>
-<p><a href="https://nightly.link/Emanon-77/small-tools/workflows/build-apk.yml/main/timetable-debug-apk.zip">下载最新版 APK（zip）</a></p>
-<p>下载后解压出 app-debug.apk 安装。</p>
+<body>
+<div class="card">
+  <div class="icon">🗓️</div>
+  <h1>课表 App（安卓版）</h1>
+  <p>自动定位教学周、今日课程、本周课表、单双周与换教室，还能在 App 里自己添加课程。</p>
+  <a class="btn" href="https://nightly.link/Emanon-77/small-tools/workflows/build-apk.yml/main/timetable-debug-apk.zip">⬇️ 点击下载</a>
+  <p>下载的是 zip 压缩包，解压得到 APK 后安装。</p>
+  <div class="steps">
+    <b>安装步骤</b><br>
+    1. 点上方按钮下载 zip<br>
+    2. 解压出 app-debug.apk<br>
+    3. 点开安装（提示未知来源时允许安装）<br>
+    4. 打开「课表」即可查看
+  </div>
+  <p class="alt">源码与说明：<a href="https://github.com/Emanon-77/small-tools">github.com/Emanon-77/small-tools</a></p>
+</div>
 </body>
 </html>

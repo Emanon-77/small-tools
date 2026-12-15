@@ -2,7 +2,7 @@
 
 ## 📱 直接下载安卓 App
 
-**[👉 点这里直接下载最新版 APK](https://nightly.link/Emanon-77/small-tools/workflows/build-apk.yml/main/timetable-debug-apk.zip)**，点击后立即开始下载，不用再点按钮。下载页链接：https://emanon-77.github.io/small-tools/
+**[👉 打开下载页，点中间的按钮下载最新版 APK](https://emanon-77.github.io/small-tools/)**
 
 一套给大学生用的课表自动化流程：把教务系统里的课表整理成结构化数据，
 每天早上自动告诉你今天有什么课，每周自动检查课表有没有变化，
