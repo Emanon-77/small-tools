@@ -1,6 +1,12 @@
 package com.example.timetable
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.Spinner
+import android.widget.Toast
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
@@ -52,6 +58,16 @@ class MainActivity : Activity() {
             setOnClickListener { if (shownWeek < 20) shownWeek++; render() }
         })
         root.addView(nav)
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        actions.addView(Button(this).apply {
+            text = "＋ 添加课程"
+            setOnClickListener { showAddCourseDialog() }
+        })
+        actions.addView(Button(this).apply {
+            text = "删除我添加的"
+            setOnClickListener { showDeleteDialog() }
+        })
+        root.addView(actions)
 
         contentView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -88,7 +104,7 @@ class MainActivity : Activity() {
 
     private fun classesOn(week: Int, weekday: Int): List<Entry> {
         val result = mutableListOf<Entry>()
-        for (course in TimetableData.COURSES) {
+        for (course in TimetableData.COURSES + loadUserCourses()) {
             if (course.weekday != weekday) continue
             for (session in course.sessions) {
                 if (sessionMatches(session, week)) {
@@ -154,6 +170,124 @@ class MainActivity : Activity() {
                 ).apply { bottomMargin = dp(6) }
             })
         }
+    }
+
+
+    private fun loadUserCourses(): List<TimetableData.Course> {
+        val prefs = getSharedPreferences("user_courses", Context.MODE_PRIVATE)
+        val raw = prefs.getString("courses", "") ?: ""
+        if (raw.isEmpty()) return emptyList()
+        return raw.split("\n").mapNotNull { line ->
+            val f = line.split("|")
+            if (f.size < 6) return@mapNotNull null
+            val weeks = parseWeeks(f[5])
+            if (weeks.isEmpty()) return@mapNotNull null
+            TimetableData.Course(
+                name = f[0],
+                weekday = f[1].toIntOrNull() ?: return@mapNotNull null,
+                periods = (f[2].toIntOrNull() ?: return@mapNotNull null)..(f[3].toIntOrNull() ?: return@mapNotNull null),
+                teacher = f[4].substringAfter("@@", ""),
+                sessions = listOf(TimetableData.Session(weeks = weeks, room = f[4].substringBefore("@@")))
+            )
+        }
+    }
+
+    private fun parseWeeks(text: String): List<Int> {
+        val result = sortedSetOf<Int>()
+        for (part in text.split(",", "，", " ")) {
+            val t = part.trim()
+            if (t.isEmpty()) continue
+            if ("-" in t) {
+                val a = t.substringBefore("-").toIntOrNull() ?: continue
+                val b = t.substringAfter("-").toIntOrNull() ?: continue
+                for (w in minOf(a, b)..maxOf(a, b)) result.add(w)
+            } else {
+                t.toIntOrNull()?.let { result.add(it) }
+            }
+        }
+        return result.filter { it in 1..30 }
+    }
+
+    private fun showAddCourseDialog() {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(10))
+        }
+        val nameInput = EditText(this).apply { hint = "课程名（必填）" }
+        val roomInput = EditText(this).apply { hint = "教室" }
+        val teacherInput = EditText(this).apply { hint = "老师" }
+        val weeksInput = EditText(this).apply { hint = "周次，如 1-16 或 3,5,7-10"; setText("1-16") }
+        val weekdaySpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, WEEKDAY_NAMES)
+        }
+        val periodOptions = listOf("1-2", "3-4", "5-6", "7-8", "9-10")
+        val periodSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, periodOptions)
+        }
+        layout.addView(nameInput)
+        layout.addView(TextView(this).apply { text = "星期" })
+        layout.addView(weekdaySpinner)
+        layout.addView(TextView(this).apply { text = "节次" })
+        layout.addView(periodSpinner)
+        layout.addView(roomInput)
+        layout.addView(teacherInput)
+        layout.addView(weeksInput)
+
+        AlertDialog.Builder(this)
+            .setTitle("添加课程")
+            .setView(layout)
+            .setPositiveButton("保存") { _, _ ->
+                val name = nameInput.text.toString().trim().replace("|", " ").replace("\n", " ")
+                val weeks = parseWeeks(weeksInput.text.toString())
+                if (name.isEmpty() || weeks.isEmpty()) {
+                    Toast.makeText(this, "课程名和周次不能为空", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val period = periodOptions[periodSpinner.selectedItemPosition]
+                val room = roomInput.text.toString().trim().replace("|", " ")
+                val teacher = teacherInput.text.toString().trim().replace("|", " ")
+                val line = listOf(
+                    name,
+                    (weekdaySpinner.selectedItemPosition + 1).toString(),
+                    period.substringBefore("-"),
+                    period.substringAfter("-"),
+                    room + "@@" + teacher,
+                    weeks.joinToString(",")
+                ).joinToString("|")
+                val prefs = getSharedPreferences("user_courses", Context.MODE_PRIVATE)
+                val old = prefs.getString("courses", "") ?: ""
+                prefs.edit().putString("courses", if (old.isEmpty()) line else old + "\n" + line).apply()
+                Toast.makeText(this, "已添加：$name", Toast.LENGTH_SHORT).show()
+                render()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+
+    private fun showDeleteDialog() {
+        val prefs = getSharedPreferences("user_courses", Context.MODE_PRIVATE)
+        val raw = prefs.getString("courses", "") ?: ""
+        val lines = if (raw.isEmpty()) emptyList() else raw.split("\n")
+        if (lines.isEmpty()) {
+            Toast.makeText(this, "还没有你添加的课程", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = lines.map { line ->
+            val f = line.split("|")
+            val wd = f.getOrNull(1)?.toIntOrNull()?.let { WEEKDAY_NAMES.getOrNull(it - 1) } ?: ""
+            "${f.getOrNull(0) ?: ""}（$wd 第${f.getOrNull(2)}-${f.getOrNull(3)}节）"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("点一门课删除")
+            .setItems(labels) { _, which ->
+                val rest = lines.filterIndexed { i, _ -> i != which }
+                prefs.edit().putString("courses", rest.joinToString("\n")).apply()
+                Toast.makeText(this, "已删除", Toast.LENGTH_SHORT).show()
+                render()
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
