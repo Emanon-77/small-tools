@@ -117,5 +117,5 @@ MIT
 ## 安卓 App
 
 `android-app/` 里有一份原生 Kotlin 安卓课表 App 源码（示例数据），
-push 后 GitHub Actions 会自动编译 APK，在仓库 Actions 页面下载安装。
+按说明加一个 GitHub Actions 工作流后会自动编译 APK，在仓库 Actions 页面下载安装。
 详见 [android-app/README.md](android-app/README.md)。

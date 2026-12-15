@@ -22,9 +22,33 @@
 
 方式一：GitHub Actions 自动编译（推荐，不用装环境）
 
-仓库的 `.github/workflows/build-apk.yml` 会在每次 push 后自动编译，
-在仓库的 Actions 页面下载 `timetable-debug-apk` 产物，解压得到 APK 装到手机即可。
-也可以在 Actions 页面手动点 Run workflow 触发。
+在仓库网页端新建文件 `.github/workflows/build-apk.yml`（内容见下方），
+之后每次 push 都会自动编译，在仓库的 Actions 页面下载 `timetable-debug-apk`
+产物，解压得到 APK 装到手机即可。也可以在 Actions 页面手动点 Run workflow 触发。
+
+```yaml
+name: Build Android APK
+on:
+  push:
+    paths: ["android-app/**", ".github/workflows/build-apk.yml"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - name: Build debug APK
+        working-directory: android-app
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: timetable-debug-apk
+          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+```
 
 方式二：本地编译
 
